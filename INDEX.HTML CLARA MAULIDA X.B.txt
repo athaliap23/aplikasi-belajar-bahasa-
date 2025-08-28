@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Belajar Bahasa Inggris</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3e8ff; /* Light purple */
+            color: #4a0289; /* Dark purple */
+            transition: background-color 0.5s, color 0.5s;
+        }
+        .container {
+            max-width: 640px;
+        }
+        .quiz-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: background-color 0.5s;
+        }
+        .text-gradient {
+            background-image: linear-gradient(to right, #8b5cf6, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn {
+            @apply w-full py-3 px-6 rounded-xl font-semibold transition-transform duration-200 transform hover:scale-105;
+        }
+        .btn-level {
+            @apply bg-purple-500 text-white shadow-lg hover:bg-purple-600;
+        }
+        .btn-option {
+            @apply bg-purple-100 text-purple-800 shadow-md hover:bg-purple-200;
+        }
+        .btn-next {
+            @apply bg-indigo-500 text-white shadow-lg hover:bg-indigo-600;
+        }
+        .btn-verb {
+            @apply bg-purple-800 text-white shadow-lg hover:bg-purple-900;
+        }
+        .btn-back {
+            @apply mt-4 bg-gray-400 text-white shadow-lg hover:bg-gray-500;
+        }
+        .answer-correct {
+            border: 2px solid #34d399; /* Green border */
+            transform: scale(1.02);
+        }
+        .answer-incorrect {
+            border: 2px solid #ef4444; /* Red border */
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="app-container" class="container mx-auto p-6 text-center">
+
+        <!-- Halaman Pemilihan Level -->
+        <div id="level-selection-screen">
+            <h1 class="text-4xl font-bold mb-4 text-gradient">Selamat Datang!</h1>
+            <p class="text-lg mb-8 text-purple-800">Pilih level atau menu untuk memulai kuis.</p>
+            <div class="space-y-4">
+                <button class="btn btn-level" onclick="startQuiz()">Mulai Kuis</button>
+                <button class="btn btn-verb mt-6" onclick="openVerbSearch()">Menu Verb</button>
+            </div>
+        </div>
+
+        <!-- Halaman Kuis -->
+        <div id="quiz-screen" class="hidden quiz-card p-8">
+            <p id="question-number" class="text-sm font-medium text-purple-400 mb-2"></p>
+            <h2 id="question-text" class="text-2xl font-semibold mb-6 text-purple-900"></h2>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Tombol Opsi akan dimuat di sini oleh JavaScript -->
+            </div>
+        </div>
+
+        <!-- Halaman Penjelasan -->
+        <div id="explanation-screen" class="hidden quiz-card p-8">
+            <h3 id="feedback-text" class="text-3xl font-bold mb-4"></h3>
+            <p id="explanation-text" class="text-purple-700 mb-6"></p>
+            <button class="btn btn-next" onclick="nextQuestion()">Pertanyaan Selanjutnya</button>
+        </div>
+
+        <!-- Halaman Hasil Akhir -->
+        <div id="results-screen" class="hidden quiz-card p-8">
+            <h3 class="text-3xl font-bold mb-4 text-gradient">Kuis Selesai!</h3>
+            <p class="text-lg text-purple-700 mb-2">Skor Anda:</p>
+            <p id="score-text" class="text-4xl font-bold mb-6 text-indigo-600"></p>
+            <button class="btn btn-level" onclick="restartQuiz()">Main Lagi</button>
+        </div>
+        
+        <!-- Halaman Pencarian Verb Baru -->
+        <div id="verb-search-screen" class="hidden quiz-card p-8">
+            <h2 class="text-3xl font-bold mb-4 text-gradient">Pencarian Kata Kerja</h2>
+            <p class="text-lg mb-6 text-purple-700">Ketik kata kerja untuk melihat bentuk V1, V2, V3 dan V-ing.</p>
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="verb-input" placeholder="Contoh: go, eat, read" class="w-full md:w-3/4 p-3 rounded-lg border-2 border-purple-300 focus:outline-none focus:border-purple-500">
+                <button class="btn btn-level md:w-1/4" onclick="searchVerb()">Cari</button>
+            </div>
+            
+            <div id="verb-results" class="text-left mt-8 p-6 bg-purple-50 rounded-lg hidden">
+                <p id="result-error" class="text-red-500 font-semibold hidden">Kata kerja tidak ditemukan.</p>
+                <div id="result-content" class="space-y-4">
+                    <p><b>V1 (Base Form):</b> <span id="v1-result"></span></p>
+                    <p><b>V2 (Simple Past):</b> <span id="v2-result"></span></p>
+                    <p><b>V3 (Past Participle):</b> <span id="v3-result"></span></p>
+                    <p><b>V-ing:</b> <span id="ving-result"></span></p>
+                </div>
+            </div>
+            <button class="btn btn-back" onclick="restartQuiz()">Kembali ke Menu Utama</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Array yang berisi semua pertanyaan kuis
+        const quizData = [
+            // Level Dasar
+            { level: 'dasar', sentence: "I am going to the park ____ my friends.", options: ["with", "to", "by", "for"], answer: "with", explanation: "Preposisi 'with' digunakan untuk menunjukkan bahwa Anda melakukan sesuatu bersama-sama dengan orang lain. Dalam kalimat ini, Anda pergi ke taman **bersama** teman-teman Anda." },
+            { level: 'dasar', sentence: "She ____ to the library yesterday.", options: ["go", "goes", "went", "gone"], answer: "went", explanation: "Kata kerja **'went'** adalah bentuk lampau (past tense) dari **'go'**. Karena kalimat ini menggunakan kata keterangan waktu **'yesterday'** (kemarin), kita harus menggunakan bentuk lampau." },
+            { level: 'dasar', sentence: "They ____ playing football now.", options: ["is", "am", "are", "be"], answer: "are", explanation: "Untuk subjek jamak seperti **'They'**, kita menggunakan kata kerja bantu **'are'** dalam present continuous tense (sedang berlangsung)." },
+            { level: 'dasar', sentence: "The cat is sleeping ____ the chair.", options: ["on", "in", "at", "to"], answer: "on", explanation: "Preposisi **'on'** digunakan untuk menunjukkan bahwa sesuatu berada di atas permukaan. Kucing itu tidur **di atas** kursi." },
+            { level: 'dasar', sentence: "I have a big ____ of books.", options: ["collection", "group", "set", "pack"], answer: "collection", explanation: "Kata **'collection'** adalah istilah yang paling tepat untuk sekumpulan buku atau benda yang dikumpulkan sebagai hobi atau untuk alasan lain." },
+            { level: 'dasar', sentence: "We ____ to school by bus every day.", options: ["go", "are going", "goes", "went"], answer: "go", explanation: "Ini adalah **Simple Present Tense** yang digunakan untuk kebiasaan atau rutinitas. Untuk subjek jamak seperti **'We'**, kita menggunakan bentuk dasar dari kata kerja yaitu **'go'**." },
+            { level: 'dasar', sentence: "My favorite color is ____.", options: ["blue", "blues", "bluish", "blueness"], answer: "blue", explanation: "Jawaban yang benar adalah **'blue'**, yang merupakan kata sifat (adjective) untuk warna. Pilihan lain adalah bentuk kata benda atau kata sifat yang berbeda." },
+            { level: 'dasar', sentence: "He ____ a new car last month.", options: ["buy", "buys", "bought", "buying"], answer: "bought", explanation: "Karena kalimat ini merujuk pada waktu yang sudah lewat (**'last month'**), kita harus menggunakan bentuk lampau dari kata kerja **'buy'**, yaitu **'bought'**." },
+            { level: 'dasar', sentence: "Please turn ____ the light, it's too dark.", options: ["on", "in", "off", "up"], answer: "on", explanation: "**'Turn on'** adalah *phrasal verb* yang berarti 'menyalakan'. Sebaliknya, 'turn off' berarti 'mematikan'." },
+            { level: 'dasar', sentence: "The train will arrive ____ ten minutes.", options: ["in", "on", "at", "by"], answer: "in", explanation: "Preposisi **'in'** digunakan untuk menunjukkan waktu di masa depan, yang berarti 'dalam' atau 'setelah' suatu periode waktu." },
+
+            // Level Menengah
+            { level: 'menengah', sentence: "He has been living here ____ 2010.", options: ["for", "since", "during", "ago"], answer: "since", explanation: "Preposisi **'since'** digunakan untuk menunjukkan titik awal waktu suatu kegiatan telah berlangsung. Dalam kalimat ini, dia telah tinggal di sini **sejak** tahun 2010. 'For' digunakan untuk durasi." },
+            { level: 'menengah', sentence: "I would like to ____ a reservation for dinner.", options: ["make", "do", "have", "take"], answer: "make", explanation: "Frasa yang benar untuk membuat pemesanan (reservasi) adalah **'make a reservation'**. Ini adalah kolokasi umum dalam bahasa Inggris." },
+            { level: 'menengah', sentence: "If I ____ a lot of money, I would buy a new car.", options: ["had", "have", "would have", "will have"], answer: "had", explanation: "Ini adalah contoh dari **Conditional Type 2**, yang digunakan untuk situasi hipotesis atau tidak nyata di masa sekarang. Polanya adalah **'If + simple past, would + base verb'**. Jadi, **'had'** adalah bentuk yang tepat." },
+            { level: 'menengah', sentence: "The project was finished ____ schedule.", options: ["behind", "on", "in", "over"], answer: "on", explanation: "Frasa **'on schedule'** berarti suatu tugas atau proyek selesai tepat waktu sesuai rencana. 'Behind schedule' berarti terlambat." },
+            { level: 'menengah', sentence: "I'm not used to ____ up so early.", options: ["get", "getting", "got", "to get"], answer: "getting", explanation: "Frasa **'used to'** memiliki arti 'terbiasa dengan' dan diikuti oleh **gerund** (kata kerja + -ing). Jadi, **'getting'** adalah jawaban yang benar." },
+            { level: 'menengah', sentence: "I'm looking forward ____ you again.", options: ["to see", "to seeing", "see", "seeing"], answer: "to seeing", explanation: "Ketika **'look forward to'** digunakan, ia diikuti oleh **gerund** (kata kerja + -ing) atau kata benda. Jadi, **'to seeing'** adalah frasa yang benar." },
+            { level: 'menengah', sentence: "She can't help ____ at the funny movie.", options: ["to laugh", "laughing", "laughed", "laugh"], answer: "laughing", explanation: "Frasa **'can't help'** adalah idiom yang berarti 'tidak bisa menahan diri'. Frasa ini selalu diikuti oleh **gerund** (kata kerja + -ing). Jadi, **'laughing'** adalah jawaban yang benar." },
+            { level: 'menengah', sentence: "The teacher made us ____ our homework before we left.", options: ["do", "to do", "doing", "did"], answer: "do", explanation: "Ketika **'make'** (dalam arti 'memaksa' atau 'meminta') diikuti oleh objek, kata kerja berikutnya harus dalam bentuk dasar (bare infinitive). Jadi, **'do'** adalah yang benar." },
+            { level: 'menengah', sentence: "He's very good at ____ new languages.", options: ["learn", "learning", "to learn", "learned"], answer: "learning", explanation: "Ketika kata sifat diikuti oleh preposisi (**'at'**), kata kerja berikutnya harus dalam bentuk **gerund** (kata kerja + -ing). Jadi, **'learning'** adalah jawaban yang tepat." },
+            { level: 'menengah', sentence: "I wish I ____ speak Italian.", options: ["can", "could", "will be able to", "can't"], answer: "could", explanation: "Frasa **'I wish'** digunakan untuk mengekspresikan keinginan yang tidak mungkin terjadi atau tidak terjadi di masa sekarang. Frasa ini diikuti oleh **simple past tense** untuk menunjukkan keinginan saat ini, yaitu **'could'**." },
+            // Level Lanjutan
+            { level: 'lanjutan', sentence: "____ you have any further questions, please feel free to contact us.", options: ["Should", "If", "Could", "Would"], answer: "Should", explanation: "Ini adalah bentuk inversi dari conditional. Kalimat ini setara dengan **'If you should have any further questions...'** atau **'If you have...'**. Bentuk **'Should'** digunakan untuk membuat kalimat terdengar lebih formal dan sopan." },
+            { level: 'lanjutan', sentence: "The manager's demeanor was ____ to her subordinates.", options: ["austerely", "austere", "austerity", "austered"], answer: "austere", explanation: "Kata **'austere'** adalah kata sifat (adjective) yang berarti 'sangat ketat atau keras'. Kata sifat ini digunakan untuk mendeskripsikan kata benda, dalam hal ini **'demeanor'** (sikap)." },
+            { level: 'lanjutan', sentence: "The committee ____ of ten members and a chairperson.", options: ["comprises", "is comprised", "comprise", "is comprising"], answer: "comprises", explanation: "Kata kerja **'comprises'** berarti 'terdiri dari'. Karena **'The committee'** adalah subjek tunggal, kita menggunakan bentuk kata kerja tunggal **'comprises'**. Penggunaan **'is comprised of'** juga benar, tetapi **'comprises'** lebih ringkas." },
+            { level: 'lanjutan', sentence: "She spoke with such ____ that everyone was convinced.", options: ["convince", "convincing", "convincingly", "conviction"], answer: "conviction", explanation: "Kata **'conviction'** adalah kata benda (noun) yang berarti 'keyakinan yang kuat'. Di sini, kita membutuhkan kata benda untuk melengkapi frasa **'with such ____'**." },
+            { level: 'lanjutan', sentence: "The old man was ____ of hearing, so I had to speak up.", options: ["bereft", "deprived", "hard", "lacking"], answer: "hard", explanation: "Frasa **'hard of hearing'** adalah idiom umum yang berarti 'sulit mendengar' atau 'tuli sebagian'. Frasa ini digunakan untuk menjelaskan kondisi pendengaran seseorang." },
+            { level: 'lanjutan', sentence: "His success can be attributed ____ his hard work.", options: ["for", "with", "to", "by"], answer: "to", explanation: "Frasa **'attributed to'** adalah frasa yang tepat, yang berarti 'disebabkan oleh' atau 'dihubungkan dengan'. Ini adalah kolokasi yang sering digunakan." },
+            { level: 'lanjutan', sentence: "The company's rapid growth was a testament ____ its innovative products.", options: ["of", "to", "for", "with"], answer: "to", explanation: "Frasa **'testament to'** berarti 'bukti nyata dari'. Ini adalah kolokasi yang benar untuk menunjukkan bahwa pertumbuhan perusahaan adalah bukti nyata dari produk-produk inovatifnya." },
+            { level: 'lanjutan', sentence: "We must ____ a solution to this problem immediately.", options: ["come up with", "come up to", "come into", "come down with"], answer: "come up with", explanation: "**'Come up with'** adalah *phrasal verb* yang berarti 'menemukan' atau 'menghasilkan ide/solusi'. Ini adalah jawaban yang paling tepat dalam konteks ini." },
+            { level: 'lanjutan', sentence: "She was in the hospital for a few days, but she's now ____ the mend.", options: ["on", "in", "at", "with"], answer: "on", explanation: "Frasa **'on the mend'** adalah idiom yang berarti 'sedang membaik' atau 'dalam proses pemulihan'. Idiom ini sering digunakan untuk orang yang sakit atau terluka." },
+            { level: 'lanjutan', sentence: "He had a very ____ attitude towards the challenge.", options: ["positive", "positively", "positivity", "positiveness"], answer: "positive", explanation: "Kata **'positive'** adalah kata sifat yang digunakan untuk mendeskripsikan kata benda **'attitude'**. Kita membutuhkan kata sifat di sini, bukan kata keterangan atau kata benda lain." }
+        ];
+
+        // Data untuk pencarian kata kerja (Verb)
+        const verbData = [
+            { v1: 'go', v2: 'went', v3: 'gone', ving: 'going' },
+            { v1: 'eat', v2: 'ate', v3: 'eaten', ving: 'eating' },
+            { v1: 'read', v2: 'read', v3: 'read', ving: 'reading' },
+            { v1: 'write', v2: 'wrote', v3: 'written', ving: 'writing' },
+            { v1: 'sing', v2: 'sang', v3: 'sung', ving: 'singing' },
+            { v1: 'drink', v2: 'drank', v3: 'drunk', ving: 'drinking' },
+            { v1: 'swim', v2: 'swam', v3: 'swum', ving: 'swimming' },
+            { v1: 'see', v2: 'saw', v3: 'seen', ving: 'seeing' },
+            { v1: 'drive', v2: 'drove', v3: 'driven', ving: 'driving' },
+            { v1: 'take', v2: 'took', v3: 'taken', ving: 'taking' },
+            { v1: 'speak', v2: 'spoke', v3: 'spoken', ving: 'speaking' },
+            { v1: 'run', v2: 'ran', v3: 'run', ving: 'running' },
+            { v1: 'feel', v2: 'felt', v3: 'felt', ving: 'feeling' },
+            { v1: 'find', v2: 'found', v3: 'found', ving: 'finding' },
+            { v1: 'get', v2: 'got', v3: 'gotten', ving: 'getting' },
+            { v1: 'give', v2: 'gave', v3: 'given', ving: 'giving' },
+            { v1: 'make', v2: 'made', v3: 'made', ving: 'making' },
+            { v1: 'buy', v2: 'bought', v3: 'bought', ving: 'buying' },
+            { v1: 'bring', v2: 'brought', v3: 'brought', ving: 'bringing' },
+            { v1: 'think', v2: 'thought', v3: 'thought', ving: 'thinking' },
+            { v1: 'teach', v2: 'taught', v3: 'taught', ving: 'teaching' }
+        ];
+
+        let currentLevel = '';
+        let currentQuiz = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        // Ambil elemen-elemen DOM
+        const levelSelectionScreen = document.getElementById('level-selection-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const explanationScreen = document.getElementById('explanation-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const verbSearchScreen = document.getElementById('verb-search-screen');
+
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const explanationTextEl = document.getElementById('explanation-text');
+        const scoreTextEl = document.getElementById('score-text');
+
+        const verbInputEl = document.getElementById('verb-input');
+        const verbResultsEl = document.getElementById('verb-results');
+        const resultErrorEl = document.getElementById('result-error');
+        const resultContentEl = document.getElementById('result-content');
+        const v1ResultEl = document.getElementById('v1-result');
+        const v2ResultEl = document.getElementById('v2-result');
+        const v3ResultEl = document.getElementById('v3-result');
+        const vingResultEl = document.getElementById('ving-result');
+
+        // Fungsi untuk memulai kuis
+        function startQuiz() {
+            hideAllScreens();
+            quizScreen.classList.remove('hidden');
+            
+            // Kuis sekarang menggunakan semua pertanyaan dari semua level
+            currentQuiz = [...quizData];
+            // Acak urutan pertanyaan untuk kuis
+            currentQuiz.sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        // Fungsi untuk menampilkan pertanyaan saat ini
+        function showQuestion() {
+            if (currentQuestionIndex >= currentQuiz.length) {
+                showResults();
+                return;
+            }
+
+            hideAllScreens();
+            quizScreen.classList.remove('hidden');
+
+            const currentQuestion = currentQuiz[currentQuestionIndex];
+            
+            questionNumberEl.textContent = `Pertanyaan ${currentQuestionIndex + 1} dari ${currentQuiz.length}`;
+            questionTextEl.innerHTML = currentQuestion.sentence.replace('____', '<b>____</b>');
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('btn', 'btn-option');
+                button.onclick = () => checkAnswer(option, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // Fungsi untuk memeriksa jawaban pengguna
+        function checkAnswer(selectedOption, button) {
+            const currentQuestion = currentQuiz[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.answer;
+
+            const allButtons = optionsContainer.querySelectorAll('button');
+            allButtons.forEach(btn => btn.disabled = true);
+            
+            if (isCorrect) {
+                score++;
+                feedbackTextEl.textContent = 'Jawaban Benar!';
+                feedbackTextEl.classList.remove('text-red-500');
+                feedbackTextEl.classList.add('text-green-500');
+                button.classList.add('answer-correct');
+            } else {
+                feedbackTextEl.textContent = 'Jawaban Salah.';
+                feedbackTextEl.classList.remove('text-green-500');
+                feedbackTextEl.classList.add('text-red-500');
+                button.classList.add('answer-incorrect');
+                
+                const correctButton = Array.from(allButtons).find(btn => btn.textContent === currentQuestion.answer);
+                if (correctButton) {
+                    correctButton.classList.add('answer-correct');
+                }
+            }
+
+            explanationTextEl.textContent = `Jawaban yang benar adalah "${currentQuestion.answer}". ${currentQuestion.explanation}`;
+            
+            hideAllScreens();
+            explanationScreen.classList.remove('hidden');
+        }
+
+        // Fungsi untuk maju ke pertanyaan berikutnya
+        function nextQuestion() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        // Fungsi untuk menampilkan hasil akhir
+        function showResults() {
+            hideAllScreens();
+            resultsScreen.classList.remove('hidden');
+            scoreTextEl.textContent = `${score} / ${currentQuiz.length}`;
+        }
+
+        // Fungsi untuk memulai ulang kuis dari awal
+        function restartQuiz() {
+            hideAllScreens();
+            levelSelectionScreen.classList.remove('hidden');
+            verbInputEl.value = '';
+            verbResultsEl.classList.add('hidden');
+        }
+        
+        // Fungsi untuk menyembunyikan semua layar
+        function hideAllScreens() {
+            levelSelectionScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            explanationScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            verbSearchScreen.classList.add('hidden');
+        }
+        
+        // Fungsi untuk membuka halaman pencarian Verb
+        function openVerbSearch() {
+            hideAllScreens();
+            verbSearchScreen.classList.remove('hidden');
+        }
+        
+        // Fungsi untuk mencari kata kerja
+        function searchVerb() {
+            const verb = verbInputEl.value.trim().toLowerCase();
+            const result = verbData.find(v => v.v1 === verb || v.v2 === verb || v.v3 === verb || v.ving === verb);
+            
+            hideResultElements();
+
+            if (result) {
+                v1ResultEl.textContent = result.v1;
+                v2ResultEl.textContent = result.v2;
+                v3ResultEl.textContent = result.v3;
+                vingResultEl.textContent = result.ving;
+                
+                resultContentEl.classList.remove('hidden');
+            } else {
+                resultErrorEl.classList.remove('hidden');
+            }
+            
+            verbResultsEl.classList.remove('hidden');
+        }
+        
+        // Fungsi untuk menyembunyikan elemen hasil pencarian
+        function hideResultElements() {
+            resultContentEl.classList.add('hidden');
+            resultErrorEl.classList.add('hidden');
+            v1ResultEl.textContent = '';
+            v2ResultEl.textContent = '';
+            v3ResultEl.textContent = '';
+            vingResultEl.textContent = '';
+        }
+    </script>
+</body>
+</html>
